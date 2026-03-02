@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SPECTRA — NFT Collection | WEB3 Capstone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Archivo:wght@300;400;500;600;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#06070d;--bg2:#0c0e1a;--surface:#111425;--surface2:#161a30;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.12);
+  --cyan:#00d4ff;--cyan-dim:rgba(0,212,255,0.08);--cyan-glow:rgba(0,212,255,0.25);
+  --violet:#7b5cf0;--violet-dim:rgba(123,92,240,0.08);
+  --pink:#f050a8;--amber:#f5a623;--green:#00e676;--red:#ff4d6d;
+  --text:#e8eaf6;--text2:#8892b0;--text3:#4a5270;
+  --fs:'Instrument Serif',serif;--fb:'Archivo',sans-serif;--fm:'JetBrains Mono',monospace;
+  --r:16px;--rsm:10px;
+}
+html{scroll-behavior:smooth;overflow-x:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);line-height:1.6;overflow-x:hidden;cursor:none}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--cyan);border-radius:2px}
+
+/* CURSOR */
+#cur{position:fixed;width:10px;height:10px;background:var(--cyan);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:width .2s,height .2s,background .2s;mix-blend-mode:difference}
+#cur-ring{position:fixed;width:40px;height:40px;border:1px solid rgba(0,212,255,0.4);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:width .3s,height .3s,opacity .3s}
+body.clicking #cur{width:6px;height:6px}
+body.hovering #cur{width:18px;height:18px;background:var(--violet)}
+body.hovering #cur-ring{width:60px;height:60px;opacity:.3}
+
+/* BG */
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.5}
+.noise{position:fixed;inset:0;z-index:1;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");opacity:0.4}
+.wrap{position:relative;z-index:2}
+
+/* NAV */
+.navbar{position:fixed;top:0;left:0;right:0;z-index:200;padding:0 48px;height:72px;display:flex;align-items:center;justify-content:space-between;background:rgba(6,7,13,0.75);backdrop-filter:blur(24px) saturate(180%);border-bottom:1px solid var(--border)}
+.nav-brand{display:flex;align-items:center;gap:12px;font-family:var(--fm);font-weight:700;font-size:1rem;letter-spacing:0.12em;color:var(--text)}
+.brand-gem{width:32px;height:32px;background:linear-gradient(135deg,var(--cyan),var(--violet));clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);animation:gem-spin 8s linear infinite;flex-shrink:0}
+@keyframes gem-spin{0%{filter:hue-rotate(0deg)}100%{filter:hue-rotate(360deg)}}
+.nav-links{display:flex;gap:40px}
+.nav-links a{font-size:0.8rem;font-weight:500;letter-spacing:0.06em;color:var(--text2);text-decoration:none;text-transform:uppercase;transition:color 0.2s;position:relative}
+.nav-links a::after{content:'';position:absolute;bottom:-4px;left:0;right:0;height:1px;background:var(--cyan);transform:scaleX(0);transform-origin:left;transition:transform 0.3s}
+.nav-links a:hover{color:var(--cyan)} .nav-links a:hover::after{transform:scaleX(1)}
+#connectBtn{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--cyan),var(--violet));color:#000;font-family:var(--fm);font-size:0.75rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;border:none;padding:10px 24px;border-radius:8px;cursor:none;transition:all 0.3s;box-shadow:0 0 20px var(--cyan-glow)}
+#connectBtn:hover{transform:translateY(-2px);box-shadow:0 8px 32px var(--cyan-glow)}
+#connectBtn.connected{background:linear-gradient(135deg,#00e676,var(--cyan));box-shadow:0 0 20px rgba(0,230,118,0.3)}
+.c-dot{width:7px;height:7px;border-radius:50%;background:rgba(0,0,0,0.5);animation:pulse-dot 2s infinite}
+@keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:0.4}}
+
+/* HERO */
+.hero{min-height:100vh;display:flex;align-items:center;padding:120px 48px 80px;position:relative;overflow:hidden;gap:60px}
+.hero-left{flex:1;max-width:640px}
+.hero-right{flex:1;display:flex;justify-content:center;align-items:center;position:relative}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-family:var(--fm);font-size:0.72rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--cyan);background:var(--cyan-dim);border:1px solid rgba(0,212,255,0.2);padding:8px 16px;border-radius:100px;margin-bottom:32px}
+.eyebrow-dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan);animation:breathe 2s infinite}
+@keyframes breathe{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.4;transform:scale(0.7)}}
+.hero h1{font-family:var(--fs);font-size:clamp(52px,7vw,100px);line-height:1.0;letter-spacing:-2px;color:var(--text);margin-bottom:8px}
+.hero h1 .italic{font-style:italic;color:transparent;-webkit-text-stroke:1px rgba(0,212,255,0.5)}
+.hero h1 .grad{background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-sub{font-size:1.05rem;color:var(--text2);line-height:1.75;max-width:480px;margin:28px 0 48px}
+.hero-actions{display:flex;gap:16px;flex-wrap:wrap}
+.btn-primary{display:inline-flex;align-items:center;gap:10px;background:var(--cyan);color:#000;font-family:var(--fm);font-size:0.82rem;font-weight:700;letter-spacing:0.08em;padding:16px 32px;border-radius:10px;border:none;cursor:none;transition:all 0.3s;box-shadow:0 0 40px var(--cyan-glow)}
+.btn-primary:hover{transform:translateY(-3px);box-shadow:0 12px 40px var(--cyan-glow);background:#33dfff}
+.btn-outline{display:inline-flex;align-items:center;gap:10px;background:transparent;color:var(--text);font-family:var(--fm);font-size:0.82rem;font-weight:500;letter-spacing:0.08em;padding:16px 32px;border-radius:10px;border:1px solid var(--border2);cursor:none;transition:all 0.3s}
+.btn-outline:hover{border-color:var(--cyan);color:var(--cyan);background:var(--cyan-dim)}
+.hero-stats{display:flex;gap:40px;margin-top:56px;padding-top:40px;border-top:1px solid var(--border)}
+.stat-num{font-family:var(--fs);font-size:2.2rem;letter-spacing:-1px;color:var(--text);line-height:1}
+.stat-num span{color:var(--cyan)}
+.stat-label{font-size:0.75rem;color:var(--text3);letter-spacing:0.1em;text-transform:uppercase;margin-top:4px}
+
+/* HERO SHOWCASE */
+.showcase-container{position:relative;width:360px;height:460px}
+.showcase-glow{position:absolute;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,var(--violet) 0%,transparent 70%);opacity:0.2;top:50%;left:50%;transform:translate(-50%,-50%);animation:glow-pulse 4s ease-in-out infinite;filter:blur(40px)}
+@keyframes glow-pulse{0%,100%{opacity:0.15;transform:translate(-50%,-50%) scale(1)}50%{opacity:0.35;transform:translate(-50%,-50%) scale(1.2)}}
+.showcase-card{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) perspective(1000px) rotateY(-10deg) rotateX(5deg);width:250px;background:linear-gradient(145deg,#1a1f3a,#0e1225);border:1px solid rgba(123,92,240,0.3);border-radius:20px;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.08);animation:float-card 6s ease-in-out infinite}
+@keyframes float-card{0%,100%{transform:translate(-50%,-50%) perspective(1000px) rotateY(-10deg) rotateX(5deg) translateY(0)}50%{transform:translate(-50%,-50%) perspective(1000px) rotateY(-8deg) rotateX(3deg) translateY(-20px)}}
+.sc-art{width:100%;height:190px;overflow:hidden;position:relative}
+.sc-info{padding:18px}
+.sc-name{font-family:var(--fs);font-size:1.2rem;font-style:italic;color:var(--text);margin-bottom:3px}
+.sc-id{font-family:var(--fm);font-size:0.62rem;color:var(--text3);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:14px}
+.sc-row{display:flex;align-items:center;justify-content:space-between}
+.sc-price{font-family:var(--fm);font-size:0.95rem;font-weight:700;color:var(--cyan)}
+.sc-rarity{font-family:var(--fm);font-size:0.58rem;letter-spacing:0.12em;text-transform:uppercase;padding:3px 9px;border-radius:100px;background:rgba(123,92,240,0.2);border:1px solid rgba(123,92,240,0.4);color:#a78bfa}
+.orbit-badge{position:absolute;background:var(--surface);border:1px solid var(--border2);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 8px 24px rgba(0,0,0,0.4);font-size:0.62rem;color:var(--text2);font-family:var(--fm);letter-spacing:0.05em;padding:10px 12px}
+.orbit-badge b{color:var(--text);font-size:0.72rem}
+.ob1{top:5%;right:-20px;width:72px;animation:ob1 5s ease-in-out infinite}
+.ob2{bottom:15%;left:-28px;width:72px;animation:ob2 6s ease-in-out infinite}
+.ob3{top:42%;right:-36px;width:72px;animation:ob3 4.5s ease-in-out infinite}
+@keyframes ob1{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes ob2{0%,100%{transform:translateY(0)}50%{transform:translateY(10px)}}
+@keyframes ob3{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+/* MINT SECTION */
+.mint-section{padding:120px 48px;position:relative}
+.section-header{text-align:center;margin-bottom:80px}
+.section-tag{display:inline-block;font-family:var(--fm);font-size:0.68rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--text3);margin-bottom:16px}
+.section-title{font-family:var(--fs);font-size:clamp(36px,5vw,64px);letter-spacing:-1px;color:var(--text);line-height:1.05}
+.section-title em{font-style:italic;color:var(--cyan)}
+
+/* STATUS BAR */
+.status-bar{max-width:860px;margin:0 auto 70px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:30px 40px;display:grid;grid-template-columns:repeat(4,1fr);position:relative;overflow:hidden}
+.status-bar::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--cyan-dim),transparent,var(--violet-dim));pointer-events:none}
+.si{text-align:center;padding:0 16px;border-right:1px solid var(--border)}
+.si:last-child{border-right:none}
+.si-val{font-family:var(--fs);font-size:2.4rem;letter-spacing:-1px;color:var(--text);line-height:1}
+.si-val .a{color:var(--cyan)}
+.si-lbl{font-size:0.68rem;color:var(--text3);letter-spacing:0.12em;text-transform:uppercase;margin-top:6px}
+
+/* PROGRESS */
+.prog-wrap{max-width:860px;margin:0 auto 70px}
+.prog-hdr{display:flex;justify-content:space-between;font-family:var(--fm);font-size:0.75rem;color:var(--text2);margin-bottom:12px}
+.prog-bar{height:6px;background:var(--surface2);border-radius:100px;overflow:visible;position:relative}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--violet));border-radius:100px;width:0%;transition:width 1.5s cubic-bezier(0.25,1,0.5,1);position:relative}
+.prog-fill::after{content:'';position:absolute;right:-1px;top:50%;transform:translateY(-50%);width:12px;height:12px;border-radius:50%;background:white;box-shadow:0 0 12px var(--cyan);opacity:0;transition:opacity 0.5s 1s}
+.prog-fill.active::after{opacity:1}
+
+/* NFT GRID */
+.nft-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:24px;max-width:1400px;margin:0 auto}
+
+/* NFT CARD */
+.nft-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;transition:transform 0.4s cubic-bezier(0.25,1,0.5,1),border-color 0.3s,box-shadow 0.4s;position:relative;cursor:none}
+.nft-card:hover{transform:translateY(-8px);border-color:rgba(0,212,255,0.3);box-shadow:0 24px 60px rgba(0,0,0,0.5),0 0 0 1px rgba(0,212,255,0.1)}
+.nft-card.minted{border-color:rgba(0,230,118,0.15)}
+.minted-badge{position:absolute;top:14px;right:14px;font-family:var(--fm);font-size:0.6rem;font-weight:700;letter-spacing:0.15em;background:rgba(0,230,118,0.15);border:1px solid rgba(0,230,118,0.4);color:var(--green);padding:4px 10px;border-radius:100px;z-index:5}
+.nft-art{width:100%;aspect-ratio:1;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.rarity-badge{position:absolute;top:12px;left:12px;font-family:var(--fm);font-size:0.6rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;padding:4px 10px;border-radius:100px;z-index:4;backdrop-filter:blur(8px)}
+.r-legendary{background:rgba(245,166,35,0.2);border:1px solid rgba(245,166,35,0.5);color:var(--amber)}
+.r-epic{background:rgba(123,92,240,0.2);border:1px solid rgba(123,92,240,0.5);color:#a78bfa}
+.r-rare{background:rgba(0,212,255,0.15);border:1px solid rgba(0,212,255,0.4);color:var(--cyan)}
+.r-common{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:var(--text2)}
+.nft-info{padding:22px}
+.nft-name{font-family:var(--fs);font-size:1.2rem;font-style:italic;color:var(--text);line-height:1.2;margin-bottom:4px}
+.nft-tid{font-family:var(--fm);font-size:0.62rem;color:var(--text3);letter-spacing:0.1em;margin-bottom:14px}
+.nft-traits{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:18px}
+.trait{font-family:var(--fm);font-size:0.58rem;letter-spacing:0.08em;text-transform:uppercase;padding:3px 8px;border-radius:5px;background:var(--surface2);border:1px solid var(--border);color:var(--text2)}
+.nft-footer{display:flex;align-items:center;justify-content:space-between;padding-top:14px;border-top:1px solid var(--border)}
+.price-eth{font-family:var(--fm);font-size:0.95rem;font-weight:700;color:var(--text);display:flex;align-items:center;gap:6px}
+.eth-ico{width:20px;height:20px;background:linear-gradient(135deg,#627eea,#a78bfa);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:0.62rem;font-weight:700;color:white;flex-shrink:0}
+.price-usd{font-size:0.68rem;color:var(--text3);margin-top:2px}
+
+/* MINT BTN */
+.mint-btn{display:inline-flex;align-items:center;gap:7px;font-family:var(--fm);font-size:0.7rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;padding:10px 18px;border-radius:8px;border:none;cursor:none;transition:all 0.3s;position:relative;overflow:hidden}
+.mint-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.12),transparent);transform:translateX(-100%);transition:transform 0.5s}
+.mint-btn:hover::before{transform:translateX(100%)}
+.mb-active{background:linear-gradient(135deg,var(--cyan),var(--violet));color:#000;box-shadow:0 0 20px var(--cyan-glow)}
+.mb-active:hover{transform:scale(1.04);box-shadow:0 8px 30px var(--cyan-glow)}
+.mb-minted{background:rgba(0,230,118,0.1);border:1px solid rgba(0,230,118,0.3);color:var(--green);cursor:default}
+.spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ABOUT */
+.about-section{padding:120px 48px;background:var(--bg2);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:80px;max-width:1200px;margin:0 auto;align-items:center}
+.about-tag{font-family:var(--fm);font-size:0.68rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--violet);margin-bottom:20px}
+.about-title{font-family:var(--fs);font-size:clamp(32px,4vw,52px);letter-spacing:-1px;color:var(--text);line-height:1.1;margin-bottom:24px}
+.about-title em{font-style:italic;color:var(--violet)}
+.about-body{font-size:0.95rem;color:var(--text2);line-height:1.8;margin-bottom:32px}
+.feat-list{display:flex;flex-direction:column;gap:14px}
+.feat-item{display:flex;align-items:flex-start;gap:14px;padding:16px 20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--rsm);transition:border-color 0.3s}
+.feat-item:hover{border-color:rgba(123,92,240,0.3)}
+.feat-ico{width:36px;height:36px;flex-shrink:0;background:var(--violet-dim);border:1px solid rgba(123,92,240,0.2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem}
+.feat-ttl{font-weight:600;font-size:0.88rem;color:var(--text);margin-bottom:3px}
+.feat-dsc{font-size:0.78rem;color:var(--text2);line-height:1.5}
+
+/* CODE PANEL */
+.code-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.code-hdr{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.code-dots{display:flex;gap:7px}
+.dot{width:12px;height:12px;border-radius:50%}
+.dot-r{background:#ff5f57}.dot-y{background:#febc2e}.dot-g{background:#28c840}
+.code-ttl{font-family:var(--fm);font-size:0.7rem;color:var(--text3);letter-spacing:0.1em}
+.code-body{padding:24px;font-family:var(--fm);font-size:0.74rem;line-height:1.9;color:#8892b0;overflow-x:auto}
+.ck{color:#89ddff}.ct{color:#82aaff}.cf{color:#82aaff}.cs{color:#c3e88d}.cn{color:#f78c6c}.cc{color:#ffcb6b}.cm{color:#546e7a;font-style:italic}.ce{color:#eeffff}.cp{color:var(--text3)}
+
+/* HOW SECTION */
+.how-section{padding:120px 48px}
+.steps-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--border);max-width:1200px;margin:0 auto;border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.step-card{background:var(--bg);padding:40px 28px;position:relative;transition:background 0.3s}
+.step-card:hover{background:var(--surface)}
+.step-num{font-family:var(--fs);font-size:4rem;color:rgba(255,255,255,0.04);font-style:italic;line-height:1;margin-bottom:16px}
+.step-ico{font-size:1.8rem;margin-bottom:14px;display:block}
+.step-ttl{font-weight:700;font-size:0.95rem;color:var(--text);margin-bottom:8px}
+.step-dsc{font-size:0.79rem;color:var(--text2);line-height:1.65}
+.step-line{position:absolute;top:50%;right:-1px;width:2px;height:40px;transform:translateY(-50%);background:linear-gradient(to bottom,transparent,var(--cyan),transparent)}
+
+/* MINT MODAL */
+.overlay{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.82);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.3s;padding:24px}
+.overlay.active{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:24px;width:100%;max-width:460px;padding:36px;transform:scale(0.9) translateY(20px);transition:transform 0.4s cubic-bezier(0.25,1,0.5,1);box-shadow:0 40px 80px rgba(0,0,0,0.6);position:relative}
+.overlay.active .modal{transform:scale(1) translateY(0)}
+.modal-close{position:absolute;top:18px;right:18px;width:34px;height:34px;background:var(--surface2);border:1px solid var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:none;font-size:1rem;color:var(--text2);transition:all 0.2s}
+.modal-close:hover{color:var(--text);border-color:var(--border2)}
+.modal-preview{width:100%;border-radius:14px;overflow:hidden;aspect-ratio:1;margin-bottom:22px}
+.modal-title{font-family:var(--fs);font-size:1.7rem;font-style:italic;color:var(--text);margin-bottom:4px}
+.modal-tid{font-family:var(--fm);font-size:0.66rem;color:var(--text3);letter-spacing:0.15em;margin-bottom:22px}
+.modal-details{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px}
+.md-item{background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:12px 14px}
+.md-lbl{font-size:0.62rem;color:var(--text3);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:5px}
+.md-val{font-family:var(--fm);font-size:0.88rem;font-weight:600;color:var(--text)}
+.modal-traits{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:22px}
+.modal-mint-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(135deg,var(--cyan),var(--violet));color:#000;font-family:var(--fm);font-size:0.82rem;font-weight:700;letter-spacing:0.1em;padding:17px;border-radius:11px;border:none;cursor:none;transition:all 0.3s;box-shadow:0 0 30px var(--cyan-glow)}
+.modal-mint-btn:hover{transform:translateY(-2px);box-shadow:0 12px 40px var(--cyan-glow)}
+.modal-mint-btn:disabled{background:var(--surface2);color:var(--text3);cursor:default;box-shadow:none;transform:none}
+.modal-warn{margin-top:14px;font-size:0.72rem;color:var(--text3);text-align:center;line-height:1.5}
+
+/* WALLET MODAL */
+.w-option{display:flex;align-items:center;gap:14px;padding:15px 18px;background:var(--bg2);border:1px solid var(--border);border-radius:11px;cursor:none;margin-bottom:10px;transition:all 0.2s}
+.w-option:hover{border-color:var(--cyan);background:var(--cyan-dim)}
+.w-icon{font-size:1.5rem;width:38px;display:flex;align-items:center;justify-content:center}
+.w-name{font-weight:600;font-size:0.88rem;color:var(--text)}
+.w-desc{font-size:0.73rem;color:var(--text2);margin-top:2px}
+.w-arrow{margin-left:auto;color:var(--text3);font-size:1.1rem}
+
+/* TOAST */
+.toast-wrap{position:fixed;bottom:30px;right:30px;z-index:600;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.toast{display:flex;align-items:flex-start;gap:12px;background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:15px 18px;max-width:320px;box-shadow:0 16px 40px rgba(0,0,0,0.5);animation:toast-in 0.4s cubic-bezier(0.25,1,0.5,1);pointer-events:all}
+@keyframes toast-in{from{opacity:0;transform:translateX(20px) scale(0.95)}to{opacity:1;transform:translateX(0) scale(1)}}
+.toast.out{animation:toast-out 0.3s ease forwards}
+@keyframes toast-out{to{opacity:0;transform:translateX(20px) scale(0.95)}}
+.toast-ico{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:0.95rem;flex-shrink:0;margin-top:1px}
+.t-success .toast-ico{background:rgba(0,230,118,0.15);border:1px solid rgba(0,230,118,0.3)}
+.t-error .toast-ico{background:rgba(255,77,109,0.15);border:1px solid rgba(255,77,109,0.3)}
+.t-info .toast-ico{background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.25)}
+.toast-ttl{font-size:0.82rem;font-weight:600;color:var(--text);margin-bottom:2px}
+.toast-msg{font-size:0.73rem;color:var(--text2);line-height:1.4}
+.t-success{border-left:3px solid var(--green)}
+.t-error{border-left:3px solid var(--red)}
+.t-info{border-left:3px solid var(--cyan)}
+
+/* FOOTER */
+footer{padding:60px 48px 40px;background:var(--bg);border-top:1px solid var(--border)}
+.footer-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:48px}
+.footer-brand .brand-name{font-family:var(--fm);font-size:1.1rem;font-weight:700;letter-spacing:0.15em;color:var(--text);margin-bottom:8px}
+.footer-brand p{font-size:0.8rem;color:var(--text3);max-width:260px;line-height:1.6}
+.footer-links-ttl{font-family:var(--fm);font-size:0.66rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--text3);margin-bottom:14px}
+.footer-links a{display:block;font-size:0.83rem;color:var(--text2);text-decoration:none;margin-bottom:9px;transition:color 0.2s}
+.footer-links a:hover{color:var(--cyan)}
+.footer-bottom{padding-top:28px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px}
+.footer-copy{font-size:0.73rem;color:var(--text3)}
+.footer-mono{font-family:var(--fm);font-size:0.68rem;color:var(--text3);letter-spacing:0.08em}
+
+/* REVEAL */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity 0.7s ease,transform 0.7s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.rd1{transition-delay:.1s}.rd2{transition-delay:.2s}.rd3{transition-delay:.3s}.rd4{transition-delay:.4s}
+
+/* RESPONSIVE */
+@media(max-width:1024px){
+  .hero{flex-direction:column;text-align:center;padding:100px 32px 60px;gap:0}
+  .hero-left{max-width:100%}
+  .hero-sub{margin:28px auto 48px}
+  .hero-actions{justify-content:center}
+  .hero-stats{justify-content:center}
+  .showcase-container{margin-top:60px;width:280px;height:360px}
+  .about-grid{grid-template-columns:1fr;gap:48px}
+  .steps-grid{grid-template-columns:repeat(2,1fr)}
+  .step-line{display:none}
+}
+@media(max-width:768px){
+  .navbar{padding:0 20px}
+  .nav-links{display:none}
+  #connectBtn{padding:8px 16px;font-size:0.7rem}
+  .mint-section,.about-section,.how-section{padding:80px 24px}
+  .hero{padding:80px 20px 60px}
+  .status-bar{grid-template-columns:repeat(2,1fr);padding:20px}
+  .si:nth-child(2){border-right:none}
+  .steps-grid{grid-template-columns:1fr}
+  .nft-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+  .footer-top{flex-direction:column;gap:36px}
+  footer{padding:48px 20px 28px}
+  .footer-bottom{flex-direction:column;text-align:center}
+}
+</style>
+</head>
+<body>
+
+<!-- Cursor -->
+<div id="cur"></div>
+<div id="cur-ring"></div>
+<div class="noise"></div>
+<canvas id="bg-canvas"></canvas>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- WALLET MODAL -->
+<div class="overlay" id="walletOverlay">
+  <div class="modal" style="max-width:400px">
+    <button class="modal-close" onclick="closeWalletModal()">✕</button>
+    <div style="margin-bottom:24px">
+      <div style="font-family:var(--fm);font-size:0.68rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--text3);margin-bottom:8px">Connect Wallet</div>
+      <div style="font-family:var(--fs);font-size:1.7rem;font-style:italic;color:var(--text)">Choose your wallet</div>
+    </div>
+    <div class="w-option" onclick="connectMetaMask()">
+      <div class="w-icon">🦊</div>
+      <div><div class="w-name">MetaMask</div><div class="w-desc">Connect using browser extension</div></div>
+      <div class="w-arrow">→</div>
+    </div>
+    <div class="w-option" onclick="connectDemo()">
+      <div class="w-icon">👛</div>
+      <div><div class="w-name">Demo Mode</div><div class="w-desc">Explore without a real wallet</div></div>
+      <div class="w-arrow">→</div>
+    </div>
+    <p style="font-size:0.7rem;color:var(--text3);text-align:center;margin-top:14px;line-height:1.5">By connecting you agree to our Terms of Service</p>
+  </div>
+</div>
+
+<!-- MINT MODAL -->
+<div class="overlay" id="mintOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeMintModal()">✕</button>
+    <div class="modal-preview" id="modalPreview"></div>
+    <div class="modal-title" id="modalName">—</div>
+    <div class="modal-tid" id="modalTid">TOKEN ID: #—</div>
+    <div class="modal-details">
+      <div class="md-item"><div class="md-lbl">Price</div><div class="md-val" id="modalPrice">—</div></div>
+      <div class="md-item"><div class="md-lbl">Rarity</div><div class="md-val" id="modalRarity">—</div></div>
+      <div class="md-item"><div class="md-lbl">Network</div><div class="md-val">Sepolia</div></div>
+      <div class="md-item"><div class="md-lbl">Standard</div><div class="md-val">ERC-721</div></div>
+    </div>
+    <div class="modal-traits" id="modalTraits"></div>
+    <button class="modal-mint-btn" id="modalMintBtn" onclick="confirmMint()">
+      <span id="modalBtnText">Mint This NFT</span>
+    </button>
+    <p class="modal-warn">⚠ Transaction sent to Ethereum Sepolia testnet. Est. gas: ~0.003 ETH</p>
+  </div>
+</div>
+
+<!-- ══════════════════════ APP ══════════════════════ -->
+<div class="wrap">
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <div class="brand-gem"></div>
+    SPECTRA NFT
+  </div>
+  <div class="nav-links">
+    <a href="#mint">Mint</a>
+    <a href="#about">Contract</a>
+    <a href="#how">How It Works</a>
+  </div>
+  <button id="connectBtn" onclick="openWalletModal()">
+    <div class="c-dot" id="connDot"></div>
+    <span id="connTxt">Connect Wallet</span>
+  </button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <div class="eyebrow">
+      <div class="eyebrow-dot"></div>
+      ERC-721 · OpenZeppelin · Hardhat · Sepolia Testnet
+    </div>
+    <h1>
+      Collect the<br/>
+      <span class="italic">Rarest</span><br/>
+      <span class="grad">On-Chain Art</span>
+    </h1>
+    <p class="hero-sub">SPECTRA is a curated collection of 10 unique generative NFTs minted on Ethereum. Each piece is a one-of-a-kind digital asset with provable rarity, permanently stored on the blockchain.</p>
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="document.getElementById('mint').scrollIntoView({behavior:'smooth'})">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        Mint Now
+      </button>
+      <button class="btn-outline" onclick="document.getElementById('about').scrollIntoView({behavior:'smooth'})">
+        Learn More →
+      </button>
+    </div>
+    <div class="hero-stats">
+      <div><div class="stat-num"><span id="hMinted">0</span><span style="color:var(--text3)">/10</span></div><div class="stat-label">Minted</div></div>
+      <div><div class="stat-num"><span>0.05</span></div><div class="stat-label">ETH Floor</div></div>
+      <div><div class="stat-num"><span id="hHolders">0</span></div><div class="stat-label">Holders</div></div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="showcase-container">
+      <div class="showcase-glow"></div>
+      <div class="showcase-card">
+        <div class="sc-art"><canvas id="heroCanvas" width="250" height="190" style="width:100%;height:100%"></canvas></div>
+        <div class="sc-info">
+          <div class="sc-name">Nebula Genesis</div>
+          <div class="sc-id">TOKEN #001 · LEGENDARY</div>
+          <div class="sc-row">
+            <div class="sc-price">0.08 ETH</div>
+            <span class="sc-rarity">★ Legendary</span>
+          </div>
+        </div>
+      </div>
+      <div class="orbit-badge ob1"><span>🔥</span><b>Hot</b><div>Top Bid</div></div>
+      <div class="orbit-badge ob2"><span>💎</span><b>10</b><div>Supply</div></div>
+      <div class="orbit-badge ob3"><span>⛓</span><b>ETH</b><div>Chain</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- MINT -->
+<section class="mint-section" id="mint">
+  <div class="section-header reveal">
+    <div class="section-tag">/ 01 — The Collection</div>
+    <div class="section-title">Choose Your <em>Spectra</em></div>
+  </div>
+
+  <div class="status-bar reveal rd1">
+    <div class="si"><div class="si-val"><span class="a" id="bMinted">0</span>/10</div><div class="si-lbl">Minted</div></div>
+    <div class="si"><div class="si-val"><span class="a">0.05</span></div><div class="si-lbl">Floor ETH</div></div>
+    <div class="si"><div class="si-val" id="bRemain">10</div><div class="si-lbl">Remaining</div></div>
+    <div class="si"><div class="si-val" id="bHolders">0</div><div class="si-lbl">Holders</div></div>
+  </div>
+
+  <div class="prog-wrap reveal rd2">
+    <div class="prog-hdr"><span>MINTING PROGRESS</span><span id="progPct">0% Complete</span></div>
+    <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+  </div>
+
+  <div class="nft-grid" id="nftGrid"></div>
+</section>
+
+<!-- ABOUT / CONTRACT -->
+<section class="about-section" id="about">
+  <div class="about-grid">
+    <div class="reveal">
+      <div class="about-tag">/ 02 — Smart Contract</div>
+      <div class="about-title">Built on <em>Solid</em><br/>Foundations</div>
+      <p class="about-body">SPECTRA NFT is powered by an audited ERC-721 smart contract built using OpenZeppelin's battle-tested libraries. Every mint is permanently recorded on Ethereum — your ownership is verifiable and immutable.</p>
+      <div class="feat-list">
+        <div class="feat-item">
+          <div class="feat-ico">🔒</div>
+          <div><div class="feat-ttl">OpenZeppelin ERC-721</div><div class="feat-dsc">Industry-standard NFT contract with built-in security and access control</div></div>
+        </div>
+        <div class="feat-item">
+          <div class="feat-ico">⚡</div>
+          <div><div class="feat-ttl">Gas Optimized</div><div class="feat-dsc">Efficient minting with minimal gas using Solidity best practices</div></div>
+        </div>
+        <div class="feat-item">
+          <div class="feat-ico">🌐</div>
+          <div><div class="feat-ttl">On-Chain Provenance</div><div class="feat-dsc">Token ownership permanently stored on Ethereum for maximum decentralization</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="reveal rd2">
+      <div class="code-panel">
+        <div class="code-hdr">
+          <div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+          <div class="code-ttl">SpectraNFT.sol</div>
+          <div style="font-family:var(--fm);font-size:0.62rem;color:var(--text3)">Solidity ^0.8.19</div>
+        </div>
+        <div class="code-body">
+<span class="cm">// SPDX-License-Identifier: MIT</span><br/>
+<span class="ck">pragma</span> <span class="ce">solidity</span> ^<span class="cn">0.8.19</span>;<br/><br/>
+<span class="ck">import</span> <span class="cs">"@openzeppelin/contracts/token/ERC721/ERC721.sol"</span>;<br/>
+<span class="ck">import</span> <span class="cs">"@openzeppelin/contracts/access/Ownable.sol"</span>;<br/>
+<span class="ck">import</span> <span class="cs">"@openzeppelin/contracts/utils/Counters.sol"</span>;<br/><br/>
+<span class="ck">contract</span> <span class="cc">SpectraNFT</span> <span class="ck">is</span> <span class="cc">ERC721</span>, <span class="cc">Ownable</span> <span class="cp">{</span><br/>
+&nbsp;&nbsp;<span class="ck">using</span> <span class="cc">Counters</span>.<span class="ct">Counter</span> <span class="ck">for</span> <span class="cc">Counters</span>.<span class="ct">Counter</span>;<br/>
+&nbsp;&nbsp;<span class="cc">Counters</span>.<span class="ct">Counter</span> <span class="ck">private</span> _tokenIds;<br/><br/>
+&nbsp;&nbsp;<span class="ct">uint256</span> <span class="ck">public constant</span> MAX_SUPPLY = <span class="cn">10</span>;<br/>
+&nbsp;&nbsp;<span class="ct">uint256</span> <span class="ck">public constant</span> MINT_PRICE = <span class="cn">0.05</span> ether;<br/>
+&nbsp;&nbsp;<span class="ct">uint256</span> <span class="ck">public</span> totalMinted = <span class="cn">0</span>;<br/><br/>
+&nbsp;&nbsp;<span class="ck">event</span> <span class="cf">NFTMinted</span><span class="cp">(</span><span class="ck">address indexed</span> to, <span class="ct">uint256</span> tokenId<span class="cp">)</span>;<br/><br/>
+&nbsp;&nbsp;<span class="ck">constructor</span><span class="cp">()</span> <span class="cc">ERC721</span><span class="cp">(</span><span class="cs">"SpectraNFT"</span>, <span class="cs">"SPEC"</span><span class="cp">)</span> <span class="cp">{}</span><br/><br/>
+&nbsp;&nbsp;<span class="ck">function</span> <span class="cf">mintNFT</span><span class="cp">(</span><span class="ct">address</span> recipient<span class="cp">)</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="ck">external payable returns</span> <span class="cp">(</span><span class="ct">uint256</span><span class="cp">) {</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="ck">require</span><span class="cp">(</span>totalMinted &lt; MAX_SUPPLY, <span class="cs">"Sold out"</span><span class="cp">)</span>;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="ck">require</span><span class="cp">(</span>msg.value &gt;= MINT_PRICE, <span class="cs">"Insufficient ETH"</span><span class="cp">)</span>;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;_tokenIds.increment<span class="cp">()</span>;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="ct">uint256</span> newId = _tokenIds.current<span class="cp">()</span>;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;_safeMint<span class="cp">(</span>recipient, newId<span class="cp">)</span>;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;totalMinted++;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="ck">emit</span> <span class="cf">NFTMinted</span><span class="cp">(</span>recipient, newId<span class="cp">)</span>;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="ck">return</span> newId;<br/>
+&nbsp;&nbsp;<span class="cp">}</span><br/><br/>
+&nbsp;&nbsp;<span class="ck">function</span> <span class="cf">withdraw</span><span class="cp">()</span> <span class="ck">external onlyOwner</span> <span class="cp">{</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;payable<span class="cp">(</span>owner<span class="cp">())</span>.transfer<span class="cp">(</span>address<span class="cp">(</span>this<span class="cp">)</span>.balance<span class="cp">)</span>;<br/>
+&nbsp;&nbsp;<span class="cp">}</span><br/>
+<span class="cp">}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-section" id="how">
+  <div class="section-header reveal">
+    <div class="section-tag">/ 03 — Process</div>
+    <div class="section-title">How <em>Minting</em> Works</div>
+  </div>
+  <div class="steps-grid reveal rd1">
+    <div class="step-card">
+      <div class="step-num">01</div>
+      <span class="step-ico">🦊</span>
+      <div class="step-ttl">Connect Wallet</div>
+      <div class="step-dsc">Connect MetaMask. Make sure you're on Ethereum Sepolia testnet with enough ETH for the mint price and gas fees.</div>
+      <div class="step-line"></div>
+    </div>
+    <div class="step-card">
+      <div class="step-num">02</div>
+      <span class="step-ico">🎨</span>
+      <div class="step-ttl">Browse Collection</div>
+      <div class="step-dsc">Explore 10 unique Spectra NFTs. Each has distinct generative art, traits, and rarity — Legendary, Epic, Rare, or Common.</div>
+      <div class="step-line"></div>
+    </div>
+    <div class="step-card">
+      <div class="step-num">03</div>
+      <span class="step-ico">✍️</span>
+      <div class="step-ttl">Sign Transaction</div>
+      <div class="step-dsc">Click Mint, review the details, and confirm in MetaMask. The smart contract verifies payment and mints your token.</div>
+      <div class="step-line"></div>
+    </div>
+    <div class="step-card">
+      <div class="step-num">04</div>
+      <span class="step-ico">🎉</span>
+      <div class="step-ttl">Own Your NFT</div>
+      <div class="step-dsc">Your NFT is minted to your wallet address on-chain. Viewable on OpenSea, MetaMask, and any ERC-721 compatible platform.</div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-top">
+    <div class="footer-brand">
+      <div class="brand-name">SPECTRA NFT</div>
+      <p>A WEB3 Capstone Project — ERC-721 NFT minting DApp built with OpenZeppelin, Hardhat, and ethers.js.</p>
+    </div>
+    <div>
+      <div class="footer-links-ttl">Contract</div>
+      <div class="footer-links">
+        <a href="#">View on Etherscan ↗</a>
+        <a href="#">OpenSea Collection ↗</a>
+        <a href="#">GitHub Repository ↗</a>
+      </div>
+    </div>
+    <div>
+      <div class="footer-links-ttl">Tech Stack</div>
+      <div class="footer-links">
+        <a href="#">Solidity ^0.8.19</a>
+        <a href="#">OpenZeppelin ERC-721</a>
+        <a href="#">Hardhat Framework</a>
+        <a href="#">ethers.js v6</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div class="footer-copy">© 2025 SPECTRA NFT · Launchzed WEB3 Capstone · Fundamentals Batch</div>
+    <div class="footer-mono">CONTRACT: 0x0000...0000 · SEPOLIA TESTNET</div>
+  </div>
+</footer>
+
+</div><!-- /wrap -->
+
+<script>
+'use strict';
+
+/* ════════════════════════════════════
+   CONTRACT CONFIG
+════════════════════════════════════ */
+// Replace with your deployed contract address after: npx hardhat run scripts/deploy.js --network sepolia
+const CONTRACT_ADDRESS = "0x0000000000000000000000000000000000000000";
+const CONTRACT_ABI = [
+  "function mintNFT(address recipient) external payable returns (uint256)",
+  "function totalMinted() view returns (uint256)",
+  "function MAX_SUPPLY() view returns (uint256)",
+  "function MINT_PRICE() view returns (uint256)",
+  "function ownerOf(uint256 tokenId) view returns (address)",
+  "function balanceOf(address owner) view returns (uint256)",
+  "event NFTMinted(address indexed to, uint256 tokenId)"
+];
+
+/* ════════════════════════════════════
+   COLLECTION DATA
+════════════════════════════════════ */
+const COLLECTION = [
+  { id:1, name:"Nebula Genesis",  rarity:"Legendary", price:"0.08",  traits:["Cosmic","Prismatic","Genesis"],   pal:["#ff006e","#8338ec","#3a86ff","#06d6a0"], art:"nebula"  },
+  { id:2, name:"Void Fractal",    rarity:"Epic",       price:"0.065", traits:["Abstract","Recursive","Dark"],   pal:["#7b5cf0","#00d4ff","#f050a8"],           art:"fractal" },
+  { id:3, name:"Solar Flux",      rarity:"Rare",       price:"0.055", traits:["Radiant","Hot","Dynamic"],       pal:["#f5a623","#ff4d6d","#ff9f1c"],           art:"solar"   },
+  { id:4, name:"Arctic Pulse",    rarity:"Rare",       price:"0.055", traits:["Cold","Structured","Arctic"],    pal:["#00d4ff","#00b4d8","#90e0ef"],           art:"pulse"   },
+  { id:5, name:"Bio Nexus",       rarity:"Epic",       price:"0.07",  traits:["Organic","Living","Complex"],    pal:["#00e676","#1de9b6","#69f0ae"],           art:"bio"     },
+  { id:6, name:"Ember Core",      rarity:"Rare",       price:"0.05",  traits:["Fire","Intense","Core"],         pal:["#ff4d6d","#ff6b6b","#ffd166"],           art:"ember"   },
+  { id:7, name:"Quantum Rift",    rarity:"Legendary",  price:"0.09",  traits:["Quantum","Rare","Dimensional"],  pal:["#4cc9f0","#4361ee","#3a0ca3","#7209b7"],art:"quantum" },
+  { id:8, name:"Crystal Bloom",   rarity:"Common",     price:"0.05",  traits:["Geometric","Clear","Crisp"],     pal:["#ade8f4","#90e0ef","#48cae4","#00b4d8"],art:"crystal" },
+  { id:9, name:"Phantom Wave",    rarity:"Rare",       price:"0.055", traits:["Wave","Ghost","Flow"],           pal:["#9d4edd","#c77dff","#e0aaff"],           art:"wave"    },
+  { id:10,name:"Origin Prime",    rarity:"Legendary",  price:"0.1",   traits:["Prime","Origin","Ultimate"],     pal:["#f5a623","#7b5cf0","#00d4ff","#ff4d6d"],art:"origin"  }
+];
+
+/* ════════════════════════════════════
+   STATE
+════════════════════════════════════ */
+let provider=null, signer=null, contract=null;
+let userAddress=null, isDemoMode=true;
+let mintedIds=new Set(), pendingId=null;
+
+/* ════════════════════════════════════
+   CURSOR
+════════════════════════════════════ */
+const cur=document.getElementById('cur');
+const curRing=document.getElementById('cur-ring');
+let mx=0,my=0,rx=0,ry=0;
+
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX; my=e.clientY;
+  cur.style.left=mx+'px'; cur.style.top=my+'px';
+});
+(function animRing(){
+  rx+=(mx-rx)*0.11; ry+=(my-ry)*0.11;
+  curRing.style.left=rx+'px'; curRing.style.top=ry+'px';
+  requestAnimationFrame(animRing);
+})();
+document.addEventListener('mousedown',()=>document.body.classList.add('clicking'));
+document.addEventListener('mouseup',()=>document.body.classList.remove('clicking'));
+function addHover(el){
+  el.addEventListener('mouseenter',()=>document.body.classList.add('hovering'));
+  el.addEventListener('mouseleave',()=>document.body.classList.remove('hovering'));
+}
+document.querySelectorAll('a,button,.w-option').forEach(addHover);
+
+/* ════════════════════════════════════
+   BACKGROUND PARTICLES
+════════════════════════════════════ */
+(function(){
+  const c=document.getElementById('bg-canvas');
+  const ctx=c.getContext('2d');
+  let W,H,pts=[];
+  function resize(){W=c.width=innerWidth;H=c.height=innerHeight}
+  resize(); window.addEventListener('resize',resize);
+  const COLS=['#00d4ff','#7b5cf0','#f050a8','#00e676'];
+  for(let i=0;i<100;i++){
+    pts.push({
+      x:Math.random()*9999,y:Math.random()*9999,
+      vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,
+      r:Math.random()*1.4+.3,a:Math.random()*.5+.1,
+      col:COLS[Math.floor(Math.random()*4)]
+    });
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    for(let i=0;i<pts.length;i++){
+      let p=pts[i];
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0)p.x=W; if(p.x>W)p.x=0;
+      if(p.y<0)p.y=H; if(p.y>H)p.y=0;
+      for(let j=i+1;j<pts.length;j++){
+        let q=pts[j];
+        let dx=p.x-q.x,dy=p.y-q.y,d=Math.sqrt(dx*dx+dy*dy);
+        if(d<110){
+          ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
+          ctx.strokeStyle='rgba(0,212,255,'+(0.05*(1-d/110))+')';
+          ctx.lineWidth=.4;ctx.stroke();
+        }
+      }
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=p.col;ctx.globalAlpha=p.a;ctx.fill();ctx.globalAlpha=1;
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ════════════════════════════════════
+   GENERATIVE NFT ART
+════════════════════════════════════ */
+function drawArt(canvas, nft){
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height, p=nft.pal;
+  ctx.clearRect(0,0,W,H);
+  // dark bg
+  const bg=ctx.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,'#06070d'); bg.addColorStop(1,'#0c0e1a');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  ctx.save();
+
+  const types = {
+    nebula(){
+      for(let i=0;i<5;i++){
+        const g=ctx.createRadialGradient(W*(0.2+i*.15),H*(0.15+i*.14),0,W*(0.2+i*.15),H*(0.15+i*.14),W*.4);
+        g.addColorStop(0,p[i%p.length]+'77'); g.addColorStop(1,'transparent');
+        ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+      }
+      for(let i=0;i<90;i++){
+        ctx.beginPath(); ctx.arc(Math.random()*W,Math.random()*H,Math.random()*1.5+.2,0,Math.PI*2);
+        ctx.fillStyle='rgba(255,255,255,'+(Math.random()*.8+.1)+')'; ctx.fill();
+      }
+    },
+    fractal(){
+      function fr(x,y,len,ang,d){
+        if(d<1||len<1)return;
+        const ex=x+Math.cos(ang)*len, ey=y+Math.sin(ang)*len;
+        ctx.globalAlpha=d/7; ctx.strokeStyle=p[d%p.length];
+        ctx.lineWidth=d*.3;
+        ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(ex,ey); ctx.stroke();
+        fr(ex,ey,len*.68,ang-.48,d-1); fr(ex,ey,len*.68,ang+.48,d-1);
+      }
+      ctx.globalAlpha=1; fr(W/2,H*.88,H*.3,-Math.PI/2,7);
+      ctx.globalAlpha=1;
+    },
+    solar(){
+      const cx=W/2,cy=H/2;
+      for(let i=0;i<4;i++){
+        const g=ctx.createRadialGradient(cx,cy,0,cx,cy,W*(.18+i*.13));
+        g.addColorStop(0,p[0]+(i===0?'cc':'00')); g.addColorStop(1,'transparent');
+        ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+      }
+      for(let a=0;a<360;a+=12){
+        ctx.save(); ctx.translate(cx,cy); ctx.rotate(a*Math.PI/180);
+        ctx.fillStyle=p[a%p.length]+'33';
+        ctx.fillRect(-1,-W*.42,2,W*.38); ctx.restore();
+      }
+    },
+    pulse(){
+      const cx=W/2,cy=H/2;
+      for(let r=8;r<W*.7;r+=16){
+        ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+        ctx.strokeStyle=p[Math.floor(r/16)%p.length];
+        ctx.globalAlpha=Math.max(0,.5-r/W); ctx.lineWidth=1.2; ctx.stroke();
+      }
+      ctx.globalAlpha=1;
+    },
+    bio(){
+      ctx.globalAlpha=.4;
+      for(let i=0;i<10;i++){
+        ctx.beginPath(); ctx.moveTo(Math.random()*W,Math.random()*H);
+        for(let j=0;j<6;j++) ctx.quadraticCurveTo(Math.random()*W,Math.random()*H,Math.random()*W,Math.random()*H);
+        ctx.strokeStyle=p[i%p.length]+'bb'; ctx.lineWidth=Math.random()*2.5+.5; ctx.stroke();
+      }
+      ctx.globalAlpha=1;
+      for(let i=0;i<25;i++){
+        ctx.beginPath(); ctx.arc(Math.random()*W,Math.random()*H,Math.random()*7+2,0,Math.PI*2);
+        ctx.fillStyle=p[i%p.length]+'55'; ctx.fill();
+      }
+    },
+    ember(){
+      for(let i=0;i<45;i++){
+        const x=Math.random()*W,y=Math.random()*H,r=Math.random()*35+8;
+        const g=ctx.createRadialGradient(x,y,0,x,y,r);
+        g.addColorStop(0,p[i%p.length]+'cc'); g.addColorStop(1,'transparent');
+        ctx.fillStyle=g; ctx.globalAlpha=.28; ctx.fillRect(0,0,W,H);
+      }
+      ctx.globalAlpha=1;
+    },
+    quantum(){
+      for(let i=0;i<7;i++){
+        const x1=Math.random()*W,y1=Math.random()*H,x2=Math.random()*W,y2=Math.random()*H;
+        const g=ctx.createLinearGradient(x1,y1,x2,y2);
+        g.addColorStop(0,p[i%p.length]+'aa'); g.addColorStop(1,p[(i+1)%p.length]+'00');
+        ctx.fillStyle=g; ctx.globalAlpha=.22; ctx.fillRect(0,0,W,H);
+      }
+      ctx.globalAlpha=1;
+      for(let i=0;i<180;i++){
+        ctx.beginPath(); ctx.arc(Math.random()*W,Math.random()*H,Math.random()*1.5,0,Math.PI*2);
+        ctx.fillStyle='rgba(255,255,255,'+(Math.random()*.7)+')'; ctx.fill();
+      }
+    },
+    crystal(){
+      const cx=W/2,cy=H/2;
+      for(let i=0;i<10;i++){
+        ctx.save(); ctx.translate(cx,cy); ctx.rotate(i*36*Math.PI/180);
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(W*.45,H*.07); ctx.lineTo(W*.45,-H*.07); ctx.closePath();
+        ctx.fillStyle=p[i%p.length]+'44'; ctx.strokeStyle=p[i%p.length]+'99'; ctx.lineWidth=.6; ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+    },
+    wave(){
+      for(let w=0;w<5;w++){
+        ctx.beginPath();
+        for(let x=0;x<=W;x+=2){
+          const y=H*(.25+w*.1)+Math.sin((x/W)*Math.PI*4+w*.6)*H*.09;
+          x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+        }
+        ctx.strokeStyle=p[w%p.length]; ctx.globalAlpha=.55-w*.07; ctx.lineWidth=2; ctx.stroke();
+      }
+      ctx.globalAlpha=1;
+    },
+    origin(){
+      for(let i=0;i<5;i++){
+        const g=ctx.createRadialGradient(W*(.3+i*.08),H*(.2+i*.1),0,W*(.3+i*.08),H*(.2+i*.1),W*.32);
+        g.addColorStop(0,p[i%p.length]+'88'); g.addColorStop(1,'transparent');
+        ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+      }
+      const cx=W/2,cy=H/2;
+      for(let n=3;n<=7;n++){
+        ctx.beginPath();
+        for(let v=0;v<n;v++){
+          const a=(v/n)*Math.PI*2-Math.PI/2, r=W*(.09+n*.04);
+          v===0?ctx.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r):ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);
+        }
+        ctx.closePath(); ctx.strokeStyle=p[n%p.length]+'bb'; ctx.lineWidth=.9; ctx.stroke();
+      }
+    }
+  };
+  (types[nft.art]||types.nebula)();
+  ctx.restore();
+}
+
+/* ════════════════════════════════════
+   INIT HERO ART
+════════════════════════════════════ */
+function initHero(){
+  const c=document.getElementById('heroCanvas');
+  c.width=250; c.height=190;
+  drawArt(c, COLLECTION[0]);
+}
+
+/* ════════════════════════════════════
+   RENDER GRID
+════════════════════════════════════ */
+function renderGrid(){
+  const grid=document.getElementById('nftGrid');
+  grid.innerHTML='';
+  COLLECTION.forEach((nft,idx)=>{
+    const minted=mintedIds.has(nft.id);
+    const rc='r-'+nft.rarity.toLowerCase();
+    const card=document.createElement('div');
+    card.className='nft-card reveal'+(minted?' minted':'');
+    card.style.transitionDelay=(idx*.05)+'s';
+    const usd=(parseFloat(nft.price)*3200).toLocaleString('en-US',{maximumFractionDigits:0});
+    card.innerHTML=`
+      ${minted?'<div class="minted-badge">✓ Minted</div>':''}
+      <div class="nft-art">
+        <canvas id="c${nft.id}" width="400" height="400" style="width:100%;height:100%"></canvas>
+        <div class="rarity-badge ${rc}">${nft.rarity}</div>
+      </div>
+      <div class="nft-info">
+        <div class="nft-name">${nft.name}</div>
+        <div class="nft-tid">TOKEN #${String(nft.id).padStart(3,'0')}</div>
+        <div class="nft-traits">${nft.traits.map(t=>`<span class="trait">${t}</span>`).join('')}</div>
+        <div class="nft-footer">
+          <div>
+            <div class="price-eth"><div class="eth-ico">Ξ</div>${nft.price} ETH</div>
+            <div class="price-usd">≈ $${usd} USD</div>
+          </div>
+          ${minted
+            ?'<button class="mint-btn mb-minted" disabled>✓ Minted</button>'
+            :`<button class="mint-btn mb-active" onclick="openMintModal(${nft.id})">
+                <svg class="mint-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Mint
+              </button>`
+          }
+        </div>
+      </div>`;
+    grid.appendChild(card);
+    addHover(card);
+    card.querySelectorAll('button').forEach(addHover);
+  });
+
+  requestAnimationFrame(()=>{
+    COLLECTION.forEach(nft=>{
+      const c=document.getElementById('c'+nft.id);
+      if(c) drawArt(c,nft);
+    });
+    initReveal();
+  });
+  updateStats();
+}
+
+/* ════════════════════════════════════
+   STATS
+════════════════════════════════════ */
+function updateStats(){
+  const n=mintedIds.size, rem=10-n, pct=Math.round(n/10*100);
+  ['hMinted','bMinted'].forEach(id=>{ const el=document.getElementById(id); if(el)el.textContent=n; });
+  ['hHolders','bHolders'].forEach(id=>{ const el=document.getElementById(id); if(el)el.textContent=n; });
+  const br=document.getElementById('bRemain'); if(br) br.textContent=rem;
+  const pp=document.getElementById('progPct'); if(pp) pp.textContent=pct+'% Complete';
+  setTimeout(()=>{
+    const f=document.getElementById('progFill');
+    if(f){ f.style.width=pct+'%'; if(n>0)f.classList.add('active'); }
+  },400);
+}
+
+/* ════════════════════════════════════
+   WALLET
+════════════════════════════════════ */
+function openWalletModal(){
+  if(userAddress){ showWalletInfo(); return; }
+  document.getElementById('walletOverlay').classList.add('active');
+}
+function closeWalletModal(){ document.getElementById('walletOverlay').classList.remove('active'); }
+
+async function connectMetaMask(){
+  closeWalletModal();
+  if(!window.ethereum){
+    toast('MetaMask Required','Install MetaMask extension to connect.','error'); return;
+  }
+  try{
+    toast('Connecting...','Approve the request in MetaMask.','info');
+    provider=new ethers.BrowserProvider(window.ethereum);
+    await provider.send('eth_requestAccounts',[]);
+    signer=await provider.getSigner();
+    userAddress=await signer.getAddress();
+
+    const net=await provider.getNetwork();
+    if(net.chainId!==11155111n){
+      toast('Wrong Network','Switch to Ethereum Sepolia testnet and try again.','error');
+      userAddress=signer=provider=null; return;
+    }
+    if(CONTRACT_ADDRESS!=='0x0000000000000000000000000000000000000000'){
+      contract=new ethers.Contract(CONTRACT_ADDRESS,CONTRACT_ABI,signer);
+      isDemoMode=false;
+      await loadChainData();
+    } else {
+      isDemoMode=true;
+    }
+    setConnected();
+    window.ethereum.on('accountsChanged',()=>location.reload());
+    window.ethereum.on('chainChanged',()=>location.reload());
+  } catch(e){
+    toast('Failed',e.message||'Connection rejected.','error');
+    userAddress=null;
+  }
+}
+
+function connectDemo(){
+  closeWalletModal();
+  isDemoMode=true;
+  userAddress='0xDEMO...0000';
+  setConnected();
+  toast('Demo Mode','Simulated minting enabled. Connect MetaMask to mint on-chain.','info');
+}
+
+function setConnected(){
+  const btn=document.getElementById('connectBtn');
+  const txt=document.getElementById('connTxt');
+  const dot=document.getElementById('connDot');
+  const short=userAddress.length>14?userAddress.slice(0,6)+'...'+userAddress.slice(-4):userAddress;
+  txt.textContent=short; btn.classList.add('connected');
+  dot.style.background='rgba(0,230,118,0.85)';
+  toast('Connected','Wallet connected: '+short,'success');
+  renderGrid();
+}
+
+async function loadChainData(){
+  if(!contract)return;
+  try{
+    const total=Number(await contract.totalMinted());
+    for(let i=1;i<=total;i++) mintedIds.add(i);
+  } catch(e){ console.warn('Chain data error',e); }
+}
+
+function showWalletInfo(){
+  const short=userAddress.slice(0,6)+'...'+userAddress.slice(-4);
+  toast('Wallet',short+(isDemoMode?' · Demo Mode':' · Sepolia'),'info');
+}
+
+/* ════════════════════════════════════
+   MINT MODAL
+════════════════════════════════════ */
+function openMintModal(id){
+  if(!userAddress){ toast('Wallet Required','Connect your wallet first.','error'); openWalletModal(); return; }
+  if(mintedIds.has(id)){ toast('Already Minted','This NFT has been minted.','error'); return; }
+  const nft=COLLECTION.find(n=>n.id===id); if(!nft)return;
+  pendingId=id;
+
+  document.getElementById('modalName').textContent=nft.name;
+  document.getElementById('modalTid').textContent='TOKEN ID: #'+String(nft.id).padStart(3,'0');
+  document.getElementById('modalPrice').textContent=nft.price+' ETH';
+  document.getElementById('modalRarity').textContent=nft.rarity;
+  document.getElementById('modalTraits').innerHTML=nft.traits.map(t=>`<span class="trait">${t}</span>`).join('');
+
+  const wrap=document.getElementById('modalPreview');
+  wrap.innerHTML='';
+  const c=document.createElement('canvas');
+  c.width=400; c.height=400; c.style.cssText='width:100%;height:100%;display:block';
+  wrap.appendChild(c); drawArt(c,nft);
+
+  const btn=document.getElementById('modalMintBtn');
+  btn.disabled=false;
+  document.getElementById('modalBtnText').textContent='Mint for '+nft.price+' ETH';
+  document.getElementById('mintOverlay').classList.add('active');
+}
+
+function closeMintModal(){
+  document.getElementById('mintOverlay').classList.remove('active');
+  pendingId=null;
+}
+
+async function confirmMint(){
+  if(!pendingId)return;
+  const nft=COLLECTION.find(n=>n.id===pendingId); if(!nft)return;
+  const btn=document.getElementById('modalMintBtn');
+  btn.disabled=true;
+
+  const setLoading=(msg)=>{
+    document.getElementById('modalBtnText').innerHTML=`<svg class="spin" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg> ${msg}`;
+  };
+
+  if(isDemoMode){
+    setLoading('Processing...');
+    toast('Transaction Sent','Simulating blockchain transaction...','info');
+    await new Promise(r=>setTimeout(r,2200));
+    mintedIds.add(nft.id);
+    closeMintModal(); renderGrid();
+    toast('NFT Minted! 🎉',nft.name+' has been minted to your wallet!','success');
+    return;
+  }
+
+  try{
+    setLoading('Confirm in MetaMask...');
+    toast('Sign Transaction','Confirm the transaction in MetaMask.','info');
+    const val=ethers.parseEther(nft.price);
+    const tx=await contract.mintNFT(userAddress,{value:val});
+    setLoading('Mining...');
+    toast('Pending',`TX: ${tx.hash.slice(0,14)}...`,'info');
+    await tx.wait();
+    mintedIds.add(nft.id);
+    closeMintModal(); renderGrid();
+    toast('Minted! 🎉',nft.name+' is now in your wallet!','success');
+  } catch(e){
+    btn.disabled=false;
+    document.getElementById('modalBtnText').textContent='Mint for '+nft.price+' ETH';
+    toast('Failed',( e.reason||e.message||'Transaction failed').slice(0,100),'error');
+  }
+}
+
+/* ════════════════════════════════════
+   TOAST
+════════════════════════════════════ */
+function toast(ttl,msg,type='info'){
+  const icons={success:'🎉',error:'⚠️',info:'ℹ️'};
+  const wrap=document.getElementById('toastWrap');
+  const el=document.createElement('div');
+  el.className=`toast t-${type}`;
+  el.innerHTML=`<div class="toast-ico">${icons[type]}</div><div><div class="toast-ttl">${ttl}</div><div class="toast-msg">${msg}</div></div>`;
+  wrap.appendChild(el);
+  setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),400); },4200);
+}
+
+/* ════════════════════════════════════
+   SCROLL REVEAL
+════════════════════════════════════ */
+function initReveal(){
+  const obs=new IntersectionObserver(es=>{
+    es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  },{threshold:0.1});
+  document.querySelectorAll('.reveal:not(.visible)').forEach(el=>obs.observe(el));
+}
+
+/* ════════════════════════════════════
+   CLOSE OVERLAYS ON BACKDROP
+════════════════════════════════════ */
+document.getElementById('walletOverlay').addEventListener('click',function(e){ if(e.target===this)closeWalletModal(); });
+document.getElementById('mintOverlay').addEventListener('click',function(e){ if(e.target===this)closeMintModal(); });
+
+/* ════════════════════════════════════
+   INIT
+════════════════════════════════════ */
+window.addEventListener('load',async()=>{
+  initHero();
+  renderGrid();
+  initReveal();
+  // Auto reconnect
+  if(window.ethereum){
+    const accs=await window.ethereum.request({method:'eth_accounts'}).catch(()=>[]);
+    if(accs.length) connectMetaMask();
+  }
+});
+</script>
+</body>
+</html>
